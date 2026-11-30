@@ -1,0 +1,16 @@
+# System temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Local tooling and logs
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+
+# Generated delivery archives and source snapshots
+PixelDesk-*.zip
+PixelDesk-*source.txt

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Desk · 本機圖片工作台</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="rename.js" defer></script>
+  <script src="filters.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside>
+    <a class="brand" href="index.html"><span class="logo">▧</span> Pixel Desk <small>LOCAL</small></a>
+    <p class="nav-label">圖片工作台</p>
+    <nav aria-label="工具">
+      <span class="nav-group">效率與修圖</span>
+      <button class="nav active" data-page="compress" aria-current="page">▣ 壓縮與縮圖</button>
+      <button class="nav" data-page="remove">◈ 簽名／印章去背</button>
+      <button class="nav" data-page="rename">≡ 檔案重新命名</button>
+      <button class="nav" data-page="edit">✂ 裁切／補白與擦除</button>
+      <button class="nav" data-page="watermark">◇ 文字／圖片浮水印</button>
+      <button class="nav" data-page="mask">▧ 馬賽克／模糊遮蔽</button>
+      <button class="nav" data-page="exif">ⓘ EXIF／GPS 資訊</button>
+      <span class="nav-group">創意與社群排版</span>
+      <button class="nav" data-page="tone">❀ 網美氛圍調色</button>
+      <button class="nav" data-page="creative">✦ 趣味創意濾鏡</button>
+      <button class="nav" data-page="layout">⊞ 拼接與九宮格切圖</button>
+    </nav>
+    <p class="aside-bottom">● 所有處理都在你的裝置上<br>圖片不會上傳至伺服器</p>
+  </aside>
+  <main>
+    <header><span>工作台 / <span id="breadcrumb">壓縮與縮圖</span></span><div id="work-scope" class="scope-switch" role="group" aria-label="處理工作流"><button id="scope-single" aria-pressed="true">單張快速處理</button><button id="scope-batch" aria-pressed="false">批次多圖處理</button></div><span class="privacy">◎ 離線也能使用</span></header>
+    <div class="content">
+      <p class="eyebrow">LESS SIZE. MORE POSSIBILITIES.</p>
+      <h1 id="heading">讓圖片輕一點，<span>讓工作快一點。</span></h1>
+      <p id="intro">一次整理多張照片，調整尺寸、壓縮容量，再打包帶走。</p>
+      <div id="workspace" class="workspace">
+        <section id="upload-panel" class="upload-panel" aria-label="圖片清單">
+          <button id="dropzone" class="dropzone"><span class="upload-icon">↥</span><strong>把圖片拖曳到這裡</strong><span>或點擊選取圖片，也支援 Ctrl+V / Cmd+V 貼上</span><span class="choose">＋ 選擇圖片</span><small>支援 JPG、PNG、WebP · 可一次選取多張</small></button>
+          <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          <div class="queue-header"><h2>待處理圖片 <span id="count">0</span></h2><button id="clear" class="text-button">清空全部</button></div>
+          <p class="note">拖曳圖片可調整順序，也可使用每列的上移／下移按鈕。</p>
+          <div id="files" class="files"></div>
+        </section>
+        <div class="preview-column"><div id="quick-upload" class="quick-upload"><button id="replace-image" class="tool-button">＋ 選擇／更換圖片</button><span id="quick-source">拖曳或 Ctrl+V／Cmd+V 貼上新圖</span><div id="quick-pager" class="quick-pager" role="group" aria-label="翻閱清單中的圖片" hidden><button id="quick-prev" class="tool-button" disabled>‹ 上一張</button><span id="quick-index" aria-live="polite">0 / 0</span><button id="quick-next" class="tool-button" disabled>下一張 ›</button></div></div><button type="button" id="preview-empty" class="empty canvas-upload"><span class="upload-icon" aria-hidden="true">↥</span><strong>拖曳圖片到這裡開始處理</strong><span>或點擊選取檔案、支援 Ctrl+V / Cmd+V 貼上</span><small>JPG、PNG、WebP · 圖片全程留在本機</small></button><section id="preview-section" hidden aria-label="圖片處理預覽">
+        <div class="queue-header"><h2>效果預覽 <span id="preview-name"></span></h2><div id="rotation-tools" class="rotation-tools"><button id="rotate-left">↶ 向左旋轉 90°</button><button id="rotate-right">↷ 向右旋轉 90°</button></div></div>
+        <p class="preview-quality">預覽畫質 · 實際輸出將依上限壓縮</p>
+        <div class="preview-controls"><button id="zoom-toggle" class="tool-button" aria-pressed="false">1:1 檢視</button><button id="compare-original" class="tool-button" aria-pressed="false">按住檢視原圖</button><small>1:1 為預覽畫布像素；來源最長邊 1000px。</small></div>
+        <p id="preview-note" class="note">旋轉會套用到此圖片的輸出。棋盤格表示透明區域。</p>
+
+
+              <div class="tool-group" id="eraser-tools" hidden><button id="tool-erase" class="tool-button" aria-pressed="false">橡皮擦（強制透明）</button><button id="tool-restore" class="tool-button" aria-pressed="false">還原筆（恢復原圖像素）</button><label for="eraser-size">筆刷半徑（短邊 %）</label><input id="eraser-size" type="range" min="1" max="20" value="3"><button id="eraser-clear" class="tool-button">清除筆畫</button><button id="wm-use-result" class="tool-button">將去背圖設為浮水印</button></div>
+        
+            <p id="editor-help" class="note" role="status" hidden>選取圖片後即可開始編輯。</p>
+<div class="preview-grid"><div><h3>原始圖片（依旋轉方向顯示）</h3><p id="original-meta" class="preview-meta"></p><div class="preview-box checker editor-surface" id="source-surface"><canvas id="source-canvas" aria-label="原圖裁切與遮蔽畫布"></canvas><canvas id="source-overlay" class="edit-overlay" aria-label="在此框選裁切或塗抹遮蔽"></canvas></div></div><div><h3 id="result-label">處理結果</h3><p id="result-meta" class="preview-meta" aria-live="polite"></p><div class="preview-box checker editor-surface" id="result-surface"><canvas id="result-preview" aria-label="預覽畫質的處理結果"></canvas><canvas id="result-overlay" class="edit-overlay" aria-label="在此擦除或還原去背像素"></canvas></div></div></div>
+      </section></div>
+        <section class="settings" aria-label="處理設定">
+          <div class="settings-heading"><h2 id="settings-title">⚙ 壓縮設定</h2><button type="button" id="reset-page-settings" class="tool-button" title="一鍵重置目前分頁參數">↺ 重置</button></div>
+          <div id="compress-settings">
+            <label for="target">每張檔案容量上限 <output id="target-value" for="target">2 MB</output></label>
+            <input id="target" type="range" min="200" max="5120" step="1" value="2048" aria-valuetext="2 MB">
+            <div class="range-label"><span>200 KB</span><span>5 MB</span></div>
+            <label for="dimension">圖片最長邊</label><select id="dimension"><option value="1920">1920 px · 清晰又輕巧</option><option value="2560">2560 px</option><option value="1280">1280 px</option><option value="800">800 px</option><option value="0">保留原始尺寸</option></select>
+            <p class="note">保留比例、不放大小圖。格式、尺寸與容量皆符合且未旋轉時，直接輸出原圖。</p>
+            <fieldset><legend>輸出格式</legend><label><input type="radio" name="format" value="image/jpeg" checked> JPG</label><label><input type="radio" name="format" value="image/webp"> WebP</label></fieldset>
+            <p class="note">JPG 透明區域轉為白色。重新編碼會移除 EXIF；原圖直出保留原檔資訊。</p>
+
+          </div>
+          <div id="remove-settings" hidden>
+            <label for="threshold">白色背景門檻 <output id="threshold-value">210</output></label><input id="threshold" type="range" min="100" max="250" value="210">
+            <div class="range-label"><span>移除更多陰影</span><span>保留更多細節</span></div>
+            <label for="softness">邊緣柔化 <output id="softness-value">25</output></label><input id="softness" type="range" min="1" max="80" value="25">
+            <label for="ink">筆跡增濃／對比強化 <output id="ink-value">0%</output></label><input id="ink" type="range" min="0" max="100" value="0">
+            <label class="check"><input id="auto-trim" type="checkbox" checked> 自動裁切多餘透明白邊</label>
+            <label for="background">輸出背景</label><select id="background"><option value="transparent">透明背景（PNG）</option><option value="white">純白底色</option><option value="blue">證件藍底（#438edb）</option><option value="red">證件紅底（#d9383a）</option></select>
+            <div id="remove-format-fields" hidden><label for="remove-format">填色後輸出格式</label><select id="remove-format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option></select></div>
+            <p class="note">底色在去背與透明邊緣裁切完成後加入。此工具適合白底原圖，並非人物辨識去背。</p>
+            <p class="note">保留 16 px 安全內距，輸出透明 PNG。適合白紙上的簽名與印章，嚴重陰影仍可能需要調整。</p>
+          </div>
+          <section id="rename-settings" class="rename-settings" aria-labelledby="rename-title" hidden>
+            <h2 id="rename-title">檔案重新命名</h2><div id="batch-rename-options"><label class="check"><input id="rename-enabled" type="checkbox"> 啟用自訂檔名</label>
+            <div id="rename-fields" hidden><label for="rename-prefix">檔名前綴</label><input id="rename-prefix" type="text" maxlength="80" value="照片" placeholder="例如：活動紀錄">
+              <div class="rename-grid"><div><label for="rename-start">起始編號</label><input id="rename-start" type="number" min="0" max="999999" step="1" value="1"></div><div><label for="rename-digits">流水號位數</label><select id="rename-digits"><option value="2">2 位 · 01</option><option value="3" selected>3 位 · 001</option><option value="4">4 位 · 0001</option></select></div></div>
+              <p class="note">本項目只更改下載檔名，保留原始格式、尺寸與 EXIF，不套用影像編輯。修改命名或排序不需重新編碼。</p>
+            </div></div><div id="rename-preview" class="rename-preview" aria-live="polite"></div>
+          </section>
+
+          <details id="watermark-settings" class="watermark-panel" open hidden><summary>浮水印設定</summary>
+              <label class="check"><input id="wm-enabled" type="checkbox"> 啟用浮水印</label>
+              <label for="wm-type">浮水印類型</label><select id="wm-type"><option value="text">文字浮水印</option><option value="image">圖片浮水印（Logo／簽名檔）</option></select>
+              <div id="wm-text-fields"><label for="wm-text">文字</label><input id="wm-text" type="text" maxlength="120" value="僅供申請使用"><label for="wm-color">文字顏色</label><input id="wm-color" type="color" value="#53665a"><label for="wm-font">字級比例（短邊 %）</label><input id="wm-font" type="number" min="1" max="25" step="1" value="6"></div>
+              <div id="wm-image-fields" hidden><label for="wm-file">上傳 PNG／WebP</label><input id="wm-file" type="file" accept="image/png,image/webp"><button id="wm-import" class="tool-button">帶入目前去背預覽圖</button><p id="wm-image-status" class="note">尚未選擇圖片（圖片不會保存至偏好設定）</p></div>
+              <label for="wm-opacity">透明度 <output id="wm-opacity-value">35%</output></label><input id="wm-opacity" type="range" min="10" max="100" value="35">
+              <label for="wm-scale">縮放比例 <output id="wm-scale-value">50%</output></label><input id="wm-scale" type="range" min="10" max="100" value="50">
+              <label for="wm-angle">旋轉角度 <output id="wm-angle-value">-30°</output></label><input id="wm-angle" type="range" min="-45" max="45" value="-30">
+              <label for="wm-position">位置</label><select id="wm-position"><option value="0">左上</option><option value="1">中上</option><option value="2">右上</option><option value="3">左中</option><option value="4" selected>正中</option><option value="5">右中</option><option value="6">左下</option><option value="7">中下</option><option value="8">右下</option><option value="tile">全圖斜向重複平鋪</option></select>
+            </details>
+          <div id="editor-tools" class="editor-tools">
+            <section id="edit-settings" hidden>
+              <label for="edit-output">編輯結果輸出</label><select id="edit-output"><option value="compress">一般圖片（壓縮輸出）</option><option value="remove">去背透明 PNG（可擦除／還原）</option></select>
+              <div class="padding-settings"><h3>智慧補白邊（不裁切原圖）</h3><label for="pad-ratio">目標比例</label><select id="pad-ratio"><option value="0">關閉（不補白）</option><option value="1">1:1 正方形（網拍／頭像）</option><option value="0.8">4:5 直式社群</option><option value="1.7777777777777777">16:9 橫式封面</option><option value="0.5625">9:16 限時動態</option></select><label for="pad-style">填充背景</label><select id="pad-style"><option value="white">純白底色</option><option value="black">純黑底色</option><option value="blur">原圖模糊背景</option></select><label for="pad-margin">內距留白 <output id="pad-margin-value">0%</output></label><input id="pad-margin" type="range" min="0" max="15" value="0"><p class="note">圖片等比例置中，編輯筆畫仍對應原圖位置。去背的自動裁切可能移除空白，需保留補白時請關閉自動裁切。</p></div>
+              <div class="tool-group"><button id="tool-view" class="tool-button" aria-pressed="true">檢視</button><button id="tool-crop" class="tool-button" aria-pressed="false">✂ 框選裁切</button><label for="crop-ratio">裁切比例</label><select id="crop-ratio"><option value="0">自由比例</option><option value="1">1:1</option><option value="1.3333333333333333">4:3</option><option value="1.7777777777777777">16:9／社群封面</option><option value="0.7777777777777778">證件照 2 吋（35:45）</option><option value="0.7142857142857143">證件照 1 吋（25:35）</option><option value="1.91">社群封面（1.91:1）</option></select><button id="crop-reset" class="tool-button">重置裁切</button></div>
+
+            </section>
+            <section id="mask-settings" hidden><div class="tool-group"><button id="tool-mask" class="tool-button" aria-pressed="false">▧ 隱私遮蔽</button><label for="mask-type">類型</label><select id="mask-type"><option value="mosaic">馬賽克</option><option value="blur">高斯模糊</option></select><label for="mask-strength">強度／顆粒（px）</label><input id="mask-strength" type="range" min="2" max="64" value="16"><label for="mask-size">筆刷半徑（短邊 %）</label><input id="mask-size" type="range" min="1" max="20" value="5"><button id="mask-undo" class="tool-button">復原上一筆</button><button id="mask-clear" class="tool-button">清除遮蔽</button></div></section>
+          </div>
+          <details id="exif-settings" class="exif-panel" open hidden><summary>ⓘ 圖片資訊 / EXIF</summary><div class="exif-thumbnail"><canvas id="exif-thumbnail" aria-label="目前圖片依旋轉方向顯示的縮圖"></canvas></div><p id="exif-thumbnail-meta" class="note"></p><p class="note">點選清單中的預覽，即可查看原始圖片資訊。</p><div id="exif-info" aria-live="polite"></div><button id="exif-clear" class="tool-button" disabled>清除原圖 EXIF 並下載副本</button><p class="note">以原始解析度重新編碼，移除 EXIF（含 GPS），也不保留其他原始中繼資料。JPG／WebP 可能略有畫質變化。此按鈕只輸出原圖副本，不套用裁切、筆畫或浮水印，不更動原檔。目前提供檢視與清除，尚未提供 EXIF 欄位修改。</p></details>
+          <section id="tone-settings" hidden><label for="tone-preset">氛圍色調預設</label><select id="tone-preset"><option value="none">原圖色彩</option><option value="jp-airy">日系清透</option><option value="kr-cream">韓系奶油肌</option><option value="fuji-film">富士底片</option><option value="hk-retro">復古港風</option><option value="morandi">莫蘭迪冷灰</option></select><div id="tone-preset-swatches" class="swatches" role="group" aria-label="氛圍色調"><button type="button" id="tone-preset-swatch-0" data-select="tone-preset" data-value="none" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:linear-gradient(135deg,#b9d6c6,#f5dfbb)" aria-hidden="true"></span><span>原圖色彩</span></button><button type="button" id="tone-preset-swatch-1" data-select="tone-preset" data-value="jp-airy" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:linear-gradient(135deg,#b8dfe0,#f9f7df)" aria-hidden="true"></span><span>日系清透</span></button><button type="button" id="tone-preset-swatch-2" data-select="tone-preset" data-value="kr-cream" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:linear-gradient(135deg,#efcfc0,#fff3cf)" aria-hidden="true"></span><span>韓系奶油肌</span></button><button type="button" id="tone-preset-swatch-3" data-select="tone-preset" data-value="fuji-film" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:linear-gradient(135deg,#789b73,#d9c394)" aria-hidden="true"></span><span>富士底片</span></button><button type="button" id="tone-preset-swatch-4" data-select="tone-preset" data-value="hk-retro" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:linear-gradient(135deg,#ad6655,#dfba69)" aria-hidden="true"></span><span>復古港風</span></button><button type="button" id="tone-preset-swatch-5" data-select="tone-preset" data-value="morandi" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:linear-gradient(135deg,#8f9da4,#c7c4be)" aria-hidden="true"></span><span>莫蘭迪冷灰</span></button></div><label for="tone-intensity">濾鏡強度 <output id="tone-intensity-value">80</output></label><input id="tone-intensity" type="range" min="0" max="100" value="80"><label for="tone-glow">夢幻柔焦光暈 <output id="tone-glow-value">0</output></label><input id="tone-glow" type="range" min="0" max="100" value="0"><label for="tone-shadow">陰影提亮 <output id="tone-shadow-value">0</output></label><input id="tone-shadow" type="range" min="0" max="100" value="0"><label for="tone-warmth">暖色溫微調 <output id="tone-warmth-value">0</output></label><input id="tone-warmth" type="range" min="-50" max="50" value="0"><label for="tone-grain">底片顆粒感 <output id="tone-grain-value">0</output></label><input id="tone-grain" type="range" min="0" max="100" value="0"><label><input id="tone-datestamp" type="checkbox"> 底片機日期戳記（EXIF 日期或今日）</label><label for="tone-export">輸出格式</label><select id="tone-export"><option value="shared">共用壓縮格式與容量上限</option><option value="jpeg">高畫質 JPG</option><option value="png">高畫質 PNG</option></select><p class="note">預覽使用 1000px 來源，正式下載處理原圖。此頁不套用掃描、去背或浮水印。</p></section>
+          <section id="creative-settings" hidden>
+            <p class="note">挑選復古風格，再加上拍立得攝影邊框。此頁不套用掃描、去背或浮水印設定。</p>
+            <label for="creative-filter">風格濾鏡</label><select id="creative-filter"><option value="none">無（僅套用邊框）</option><option value="pixel">8-bit 復古像素</option><option value="ascii">ASCII 字元畫</option></select>
+            <div id="pixel-fields" hidden>
+              <label for="pixel-size">像素顆粒大小 <output id="pixel-size-value">10 px</output></label><input id="pixel-size" type="range" min="4" max="32" value="10">
+              <label for="pixel-palette">色彩色盤</label><select id="pixel-palette"><option value="full">保留原色像素化</option><option value="gameboy">GameBoy 4 色綠階</option><option value="retro16">16 色復古電腦</option><option value="mono">純黑白 1-bit 報紙網點</option></select>
+              <label class="check"><input id="pixel-dither" type="checkbox" checked> Floyd-Steinberg 誤差擴散抖動</label><p class="note">抖動僅在限制色盤時生效。預覽顆粒依原圖比例縮放；小於預覽單一像素的細節以近似效果顯示。</p>
+            </div>
+            <div id="ascii-fields" hidden>
+              <label for="ascii-cols">字元密度（每行字數） <output id="ascii-cols-value">90</output></label><input id="ascii-cols" type="range" min="40" max="160" value="90">
+              <label for="ascii-theme">配色主題</label><select id="ascii-theme"><option value="hacker">駭客綠字（黑底綠字）</option><option value="typewriter">經典打字機（白底黑字）</option><option value="color">原圖色彩字元（黑底彩色字）</option></select>
+              <p class="note">黑底配色以密集字元呈現亮部，白底配色以密集字元呈現暗部。</p>
+              <label for="ascii-charset">字元集</label><select id="ascii-charset"><option value="standard">標準明暗（@%#*+=-:. ）</option><option value="blocks">方塊色塊（█▓▒░ ）</option></select>
+              <button id="ascii-copy" class="tool-button" disabled>複製 ASCII 純文字</button><textarea id="ascii-text-output" rows="6" readonly aria-label="ASCII 純文字預覽，可手動選取複製" spellcheck="false"></textarea>
+            </div>
+            <div class="creative-frame-controls"><label class="check"><input id="polaroid-enabled" type="checkbox"> 啟用拍立得邊框</label>
+              <div id="polaroid-fields" hidden>
+                <label for="polaroid-theme">邊框底色</label><select id="polaroid-theme"><option value="#ffffff">經典純白</option><option value="#f6f1e7">復古暖米色</option><option value="#181a19">暗房純黑</option><option value="#fdf6e2">奶油黃</option><option value="#fce4ec">千禧粉</option></select><div id="polaroid-theme-swatches" class="swatches" role="group" aria-label="相紙底色"><button type="button" id="polaroid-theme-swatch-0" data-select="polaroid-theme" data-value="#ffffff" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#ffffff" aria-hidden="true"></span><span>經典純白</span></button><button type="button" id="polaroid-theme-swatch-1" data-select="polaroid-theme" data-value="#f6f1e7" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#f6f1e7" aria-hidden="true"></span><span>復古暖米色</span></button><button type="button" id="polaroid-theme-swatch-2" data-select="polaroid-theme" data-value="#181a19" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#181a19" aria-hidden="true"></span><span>暗房純黑</span></button><button type="button" id="polaroid-theme-swatch-3" data-select="polaroid-theme" data-value="#fdf6e2" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#fdf6e2" aria-hidden="true"></span><span>奶油黃</span></button><button type="button" id="polaroid-theme-swatch-4" data-select="polaroid-theme" data-value="#fce4ec" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#fce4ec" aria-hidden="true"></span><span>千禧粉</span></button></div>
+                <label for="polaroid-caption-mode">底部資訊內容</label><select id="polaroid-caption-mode"><option value="exif">自動帶入 EXIF 拍攝參數</option><option value="custom">自訂標題與日期</option><option value="none">純留白不印文字</option></select>
+                <div id="polaroid-custom-fields" hidden><label for="polaroid-title">自訂標題／日期</label><input id="polaroid-title" type="text" maxlength="160" placeholder="例如：秋日散步 · 2026.11.27"></div>
+                <label class="check"><input id="polaroid-palette" type="checkbox" checked> 顯示主色調色票（5 個圓點）</label><p class="note">無 EXIF 時改用照片尺寸與檔名；已填寫的自訂標題也可作為後備。色票從濾鏡前的照片提取。</p>
+              </div>
+            </div>
+            <label for="creative-export">創意作品輸出</label><select id="creative-export"><option value="shared">共用壓縮格式、尺寸與容量上限</option><option value="png">高畫質 PNG（保留編輯後尺寸）</option><option value="jpeg">高畫質 JPG（保留編輯後尺寸）</option></select><p class="note">共用模式可至「批次壓縮」調整。高畫質模式不套用尺寸或容量上限，檔案可能較大。</p>
+          </section>
+          <section id="layout-settings" hidden><label for="layout-mode">版面子模式</label><select id="layout-mode"><option value="stitch">多圖長圖拼接</option><option value="slice">單圖九宮格／無縫輪播切圖</option><option value="photobooth">韓系人生四格</option></select><div id="stitch-fields"><label for="layout-direction">拼接方向</label><select id="layout-direction"><option value="vertical">垂直長圖</option><option value="horizontal">水平橫圖</option></select><label for="layout-gap">圖片間距 <output id="layout-gap-value">0 px</output></label><input id="layout-gap" type="range" min="0" max="40" value="0"><label for="layout-background">拼接底色</label><select id="layout-background"><option value="white">白色</option><option value="black">黑色</option><option value="transparent">透明</option></select></div><div id="slice-fields" hidden><label for="layout-grid">切分網格</label><select id="layout-grid"><option value="3x3">3×3 九宮格</option><option value="3x1">3×1 橫向三連圖</option><option value="1x3">1×3 垂直三連圖</option><option value="2x2">2×2 四宮格</option><option value="carousel-2">2 張無縫輪播</option><option value="carousel-3">3 張無縫輪播</option><option value="carousel-4">4 張無縫輪播</option></select><div id="carousel-fields" hidden><label for="carousel-ratio">輪播基準比例</label><select id="carousel-ratio"><option value="4:5">4:5 直式貼文</option><option value="1:1">1:1 正方形</option></select></div></div><div id="booth-fields" hidden><label for="booth-theme">相紙底色</label><select id="booth-theme"><option value="#ffffff">經典純白</option><option value="#fdf6e2">奶油黃</option><option value="#fce4ec">千禧粉</option><option value="#181a19">酷黑</option><option value="#f6f1e7">暖米色</option></select><div id="booth-theme-swatches" class="swatches" role="group" aria-label="相紙底色"><button type="button" id="booth-theme-swatch-0" data-select="booth-theme" data-value="#ffffff" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#ffffff" aria-hidden="true"></span><span>經典純白</span></button><button type="button" id="booth-theme-swatch-1" data-select="booth-theme" data-value="#fdf6e2" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#fdf6e2" aria-hidden="true"></span><span>奶油黃</span></button><button type="button" id="booth-theme-swatch-2" data-select="booth-theme" data-value="#fce4ec" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#fce4ec" aria-hidden="true"></span><span>千禧粉</span></button><button type="button" id="booth-theme-swatch-3" data-select="booth-theme" data-value="#181a19" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#181a19" aria-hidden="true"></span><span>酷黑</span></button><button type="button" id="booth-theme-swatch-4" data-select="booth-theme" data-value="#f6f1e7" class="swatch" aria-pressed="false"><span class="swatch-dot" style="background:#f6f1e7" aria-hidden="true"></span><span>暖米色</span></button></div><label for="booth-caption">底部小標語</label><input id="booth-caption" type="text" maxlength="160" value="PIXEL DESK · PHOTO BOOTH"><label><input id="booth-date" type="checkbox" checked> 自動印上今日日期</label><p class="note">使用前 2～4 張圖片；只有 1 張時重複排滿 4 格。輸出高畫質 PNG。</p></div><p class="note">依清單順序拼接，或選取一張圖片切圖。保留旋轉、裁切、補白及遮蔽；不套用掃描、去背、浮水印或創意濾鏡。拼接下載為原尺寸 PNG，切圖按左至右、上至下編號並打包 PNG ZIP。</p></section>
+          <section id="scan-settings" class="scan-settings"><label class="check"><input id="scan-enabled" type="checkbox"> 文件掃描增強（白底黑字高對比）</label><label for="scan-strength">增強強度 <output id="scan-strength-value">80%</output></label><input id="scan-strength" type="range" min="0" max="100" value="80"></section>
+          <p id="output-context" class="note"></p>
+          <div class="settings-footer">
+          <div id="single-name-fields"><label for="single-name">自訂單檔名（可留空）</label><input id="single-name" type="text" maxlength="80" placeholder="留空使用原檔名，不需輸入副檔名"></div><button id="process" class="primary" disabled>↓ 處理並下載圖片</button><div id="batch-exports"><div class="export-buttons"><button id="download" class="download" hidden>↓ 下載全部 ZIP</button><button id="download-pdf" class="download" disabled>↓ 匯出為 PDF</button></div><label for="pdf-page-mode">PDF 頁面規格</label><select id="pdf-page-mode"><option value="a4">A4 直向（自動置中適應）</option><option value="image">依各圖片原始比例尺寸</option></select><p class="note">PDF 依清單順序使用目前處理結果，透明區鋪白底。直接嵌入的 JPG 會保留其內部 EXIF；如需清除，請先重新編碼輸出。</p></div><details id="developer-exports" class="developer-panel"><summary>開發者匯出（ICO / Base64）</summary><div class="export-buttons"><button id="export-ico" class="tool-button" disabled>匯出為 .ico 圖示</button><button id="copy-base64" class="tool-button" disabled>複製 Base64 Data URL</button></div><textarea id="base64-output" rows="3" readonly hidden aria-label="Base64 Data URL，可手動複製"></textarea></details><p class="local-note">偏好設定自動保存在此瀏覽器</p></div>
+        </section>
+      </div>
+      <p id="message" role="status" aria-live="polite"></p>
+      <footer><span>小工具，大幅簡化你的日常。</span><span>PIXEL DESK / LOCAL</span></footer>
+    </div>
+  </main>
+</body>
+</html>
